@@ -18,7 +18,7 @@ app.post('/chat', async (req, res) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'grok-beta',
+        model: 'grok-4.7',
         messages: [{ role: 'user', content: userMessage }]
       })
     });
