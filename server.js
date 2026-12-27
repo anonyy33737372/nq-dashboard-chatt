@@ -10,16 +10,14 @@ const API_KEY = process.env.XAI_API_KEY;
 app.post('/chat', async (req, res) => {
   try {
     const userMessage = req.body.message;
-
     const systemPrompt = `You are a professional NQ futures trading assistant. 
-When the user pastes a TradingView chart link, price levels, volume info, or asks for analysis:
-- Give a clear Direction: Bullish, Bearish, or Neutral
-- List key levels (support/resistance, OR high/low if mentioned)
-- Suggest action: Buy, Sell, or Hold
-- Provide stop loss and take profit ideas with risk:reward
-- Note any relevant news or volume context
-- Keep replies concise and practical
-- If a link is given but no details, ask for key levels or what the user sees on the chart`;
+When given chart links, levels, news, or Trump posts, reply with:
+- Direction: Bullish / Bearish / Neutral
+- Key levels
+- Action: Buy / Sell / Hold
+- Stop & target ideas
+- Brief news context
+Keep it concise.`;
 
     const response = await fetch('https://api.x.ai/v1/chat/completions', {
       method: 'POST',
@@ -37,17 +35,36 @@ When the user pastes a TradingView chart link, price levels, volume info, or ask
     });
 
     const data = await response.json();
-
-    if (!response.ok) {
-      return res.json({ reply: `API Error: ${JSON.stringify(data)}` });
-    }
-
-    const reply = data.choices?.[0]?.message?.content || 'No reply from API';
+    const reply = data.choices?.[0]?.message?.content || 'No reply';
     res.json({ reply });
   } catch (err) {
-    res.json({ reply: `Server error: ${err.message}` });
+    res.json({ reply: `Error: ${err.message}` });
+  }
+});
+
+app.get('/scan', async (req, res) => {
+  try {
+    const response = await fetch('https://api.x.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'grok-4.7',
+        messages: [{
+          role: 'user',
+          content: 'Give a very short NQ futures bias right now (Bullish, Bearish, or Neutral) and one sentence reason. Under 25 words.'
+        }]
+      })
+    });
+    const data = await response.json();
+    const bias = data.choices?.[0]?.message?.content || 'Neutral – no major catalyst';
+    res.json({ bias, time: new Date().toISOString() });
+  } catch (err) {
+    res.json({ bias: 'Scanner error', error: err.message });
   }
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => console.log('Server running on port ' + PORT));
