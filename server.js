@@ -24,10 +24,15 @@ app.post('/chat', async (req, res) => {
     });
 
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content || 'No reply';
+
+    if (!response.ok) {
+      return res.json({ reply: `API Error: ${JSON.stringify(data)}` });
+    }
+
+    const reply = data.choices?.[0]?.message?.content || 'Empty reply from API';
     res.json({ reply });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.json({ reply: `Server error: ${err.message}` });
   }
 });
 
