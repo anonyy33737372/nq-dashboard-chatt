@@ -11,6 +11,16 @@ app.post('/chat', async (req, res) => {
   try {
     const userMessage = req.body.message;
 
+    const systemPrompt = `You are a professional NQ futures trading assistant. 
+When the user pastes a TradingView chart link, price levels, volume info, or asks for analysis:
+- Give a clear Direction: Bullish, Bearish, or Neutral
+- List key levels (support/resistance, OR high/low if mentioned)
+- Suggest action: Buy, Sell, or Hold
+- Provide stop loss and take profit ideas with risk:reward
+- Note any relevant news or volume context
+- Keep replies concise and practical
+- If a link is given but no details, ask for key levels or what the user sees on the chart`;
+
     const response = await fetch('https://api.x.ai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -19,7 +29,10 @@ app.post('/chat', async (req, res) => {
       },
       body: JSON.stringify({
         model: 'grok-4.7',
-        messages: [{ role: 'user', content: userMessage }]
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userMessage }
+        ]
       })
     });
 
@@ -29,7 +42,7 @@ app.post('/chat', async (req, res) => {
       return res.json({ reply: `API Error: ${JSON.stringify(data)}` });
     }
 
-    const reply = data.choices?.[0]?.message?.content || 'Empty reply from API';
+    const reply = data.choices?.[0]?.message?.content || 'No reply from API';
     res.json({ reply });
   } catch (err) {
     res.json({ reply: `Server error: ${err.message}` });
